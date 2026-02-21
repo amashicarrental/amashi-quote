@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Amashi Car Rental Services</title>
+    <style>
+        :root { --primary: #1a73e8; --wa: #25D366; }
+        body { font-family: -apple-system, system-ui, sans-serif; background: #f0f2f5; margin: 0; padding: 15px; display: flex; justify-content: center; }
+        .app-card { background: white; width: 100%; max-width: 480px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); padding: 20px; border-top: 6px solid var(--primary); box-sizing: border-box; }
+        
+        .header { text-align: center; margin-bottom: 15px; }
+        .business-name { font-size: 20px; font-weight: 800; color: var(--primary); margin: 0; }
+        .contact-info { font-size: 11px; color: #666; margin-top: 4px; }
+        
+        label { display: block; margin-top: 12px; font-weight: bold; font-size: 13px; color: #444; }
+        select, input { width: 100%; padding: 12px; margin-top: 5px; border-radius: 8px; border: 1px solid #ccc; font-size: 16px; box-sizing: border-box; background: #fff; -webkit-appearance: none; }
+        
+        .date-grid { display: flex; gap: 10px; }
+        .date-grid div { flex: 1; }
+        
+        .calc-btn { width: 100%; padding: 16px; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 20px; -webkit-appearance: none; }
+        
+        .result-box { margin-top: 20px; padding-top: 15px; border-top: 2px solid #eee; display: none; }
+        .price-row { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .promo-total { font-size: 24px; color: var(--primary); font-weight: 800; }
+        .savings-tag { background: #fce8e6; color: #d93025; padding: 10px; border-radius: 8px; text-align: center; font-weight: bold; margin: 10px 0; font-size: 14px; }
+        
+        .inclusions { background: #f0f7ff; border: 1px solid #c2e0ff; padding: 12px; border-radius: 8px; font-size: 13px; margin-bottom: 15px; }
+        .perk { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+        .wa-btn { background: var(--wa); color: white; display: block; text-align: center; padding: 15px; border-radius: 8px; text-decoration: none; font-weight: bold; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="app-card">
+    <div class="header">
+        <p class="business-name">Amashi Car Rental Services</p>
+        <p class="contact-info">B7 L2 Hyacinth st., Evergreen Exec. Village, Caloocan<br>0917-779-1215</p>
+    </div>
+
+    <form onsubmit="calculateQuote(event)">
+        <label>Destination (Short Term only)</label>
+        <select id="dest" onchange="checkAutoUnli()">
+            <option value="NCR">NCR / Metro Manila</option>
+            <option value="NEARBY">Nearby (Pampanga, Bulacan, Cavite, Rizal)</option>
+            <option value="UNLIMITED" selected>Unlimited Mileage (Luzon)</option>
+        </select>
+
+        <label>Unit</label>
+        <select id="unit" required>
+            <option value="">-- Choose Vehicle --</option>
+            <option value="5-SEATERS">ANY 5-SEATER UNIT</option>
+            <option value="7-SEATERS">ANY 7-SEATER UNIT</option>
+            <option value="15-SEATERS">ANY 15-SEATER UNIT</option>
+            <option value="5-SEATERS">TOYOTA VIOS XLE 2025</option>
+            <option value="5-SEATERS">TOYOTA VIOS XE 2025</option>
+            <option value="5-SEATERS">MITSUBISHI MIRAGE G4 GLX 2026</option>
+            <option value="7-SEATERS">TOYOTA RUSH GR-S 2025</option>
+            <option value="7-SEATERS">TOYOTA INNOVA XE 2025</option>
+            <option value="7-SEATERS">HYUNDAI STARGAZER GLS X 2025</option>
+            <option value="15-SEATERS">TOYOTA HIACE COMMUTER 2025</option>
+        </select>
+
+        <div class="date-grid">
+            <div>
+                <label>Start</label>
+                <input type="date" id="start" required>
+            </div>
+            <div>
+                <label>End</label>
+                <input type="date" id="end" required>
+            </div>
+        </div>
+
+        <button type="submit" class="calc-btn">Get Quotation</button>
+    </form>
+
+    <div id="result" class="result-box">
+        <div class="price-row"><span>Total Days:</span><span id="resDays" style="font-weight:bold">0</span></div>
+        <div class="price-row"><span>Normal Rate:</span><span id="resNormal" style="text-decoration:line-through; color:#888">₱0</span></div>
+        <div class="price-row"><span>Promo Total:</span><span id="resPromo" class="promo-total">₱0</span></div>
+        <div id="resSave" class="savings-tag"></div>
+
+        <div class="inclusions">
+            <h4 style="margin:0 0 8px 0; color:var(--primary)">Inclusions:</h4>
+            <div class="perk">✅ Comprehensive Insurance</div>
+            <div class="perk" id="unliBadge">✅ Unlimited Mileage Luzon</div>
+            <div id="promoPerks"></div>
+        </div>
+
+        <a href="#" id="waLink" class="wa-btn">Send to WhatsApp</a>
+    </div>
+</div>
+
+<script>
+    const rates = {
+        "5-SEATERS": { ncr: 1999, nearby: 2299, unli: 2499, d7: 1928, d14: 1750, d21: 1550, d30: 1550 },
+        "7-SEATERS": { ncr: 2999, nearby: 3299, unli: 3499, d7: 2714, d14: 2500, d21: 2000, d30: 2000 },
+        "15-SEATERS": { ncr: 3999, nearby: 4499, unli: 4999, d7: 4000, d14: 3500, d21: 3000, d30: 3000 }
+    };
+
+    function checkAutoUnli() {
+        // This visual helper is for short terms
+    }
+
+    function calculateQuote(e) {
+        e.preventDefault(); // Required for iOS Form Submission
+        
+        const sVal = document.getElementById("start").value;
+        const eVal = document.getElementById("end").value;
+        if(!sVal || !eVal) return;
+
+        const start = new Date(sVal);
+        const end = new Date(eVal);
+        const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24)) || 1;
+        
+        const unitType = document.getElementById("unit").value;
+        const dest = document.getElementById("dest").value;
+        const unitName = document.getElementById("unit").options[document.getElementById("unit").selectedIndex].text;
+        const data = rates[unitType];
+
+        // LOGIC: Long term rentals (>7 days) are automatically Unlimited Mileage
+        let baseDaily = data.unli;
+        if (days < 7) {
+            if(dest === 'NCR') baseDaily = data.ncr;
+            else if(dest === 'NEARBY') baseDaily = data.nearby;
+        }
+
+        const normalTotal = baseDaily * days;
+        let promoDaily = baseDaily;
+
+        if (days >= 30) promoDaily = data.d30;
+        else if (days >= 21) promoDaily = data.d21;
+        else if (days >= 14) promoDaily = data.d14;
+        else if (days >= 7) promoDaily = data.d7;
+        else if (days >= 3) promoDaily = baseDaily - 100;
+
+        const promoTotal = promoDaily * days;
+
+        // UI Updates
+        document.getElementById("resDays").innerText = days;
+        document.getElementById("resNormal").innerText = "₱" + Math.round(normalTotal).toLocaleString();
+        document.getElementById("resPromo").innerText = "₱" + Math.round(promoTotal).toLocaleString();
+        document.getElementById("resSave").innerText = "SAVINGS: ₱" + Math.round(normalTotal - promoTotal).toLocaleString();
+        
+        // Dynamic Perk display
+        const pPerks = document.getElementById("promoPerks");
+        const uBadge = document.getElementById("unliBadge");
+        pPerks.innerHTML = "";
+        uBadge.innerHTML = (days >= 7) ? "✅ AUTO-UNLIMITED MILEAGE (Long Term)" : "✅ Unlimited Mileage Luzon";
+
+        if (days >= 21) {
+            pPerks.innerHTML = "<div class='perk'>✅ Free Airport Pickup/Dropoff</div><div class='perk'>✅ Free 1 Full Tank</div><div class='perk'>✅ Free Carwash</div>";
+        } else if (days >= 7) {
+            pPerks.innerHTML = "<div class='perk'>✅ Free Carwash</div>";
+        }
+
+        document.getElementById("result").style.display = "block";
+
+        // WhatsApp Link
+        let waMsg = `*AMASHI CAR RENTAL*%0A*Unit:* ${unitName}%0A*Days:* ${days}%0A*Total:* ₱${Math.round(promoTotal).toLocaleString()}%0A*Inclusions:* Insurance %26 Unli Mileage Luzon`;
+        document.getElementById("waLink").href = "https://api.whatsapp.com/send?phone=639177791215&text=" + waMsg;
+    }
+</script>
+
+</body>
+</html>
